@@ -1,0 +1,23 @@
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/tomato
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: local-only-secret
+      WEBHOOK_SECRET: whsec_aiopen_r2_test
+      EVAL_HOOKS: "true"
+      ADMIN_EMAIL: admin@tomato.test
+      ADMIN_PASSWORD: admin-local-only
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      TRUST_PROXY_HOPS: "0"
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: tomato }
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres"], interval: 2s, retries: 20 }
+  redis:
+    image: redis:7-alpine
