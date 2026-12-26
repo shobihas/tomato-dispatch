@@ -91,6 +91,8 @@ Admins may make any of these moves. Everything else is `409 ILLEGAL_TRANSITION`.
 
 ## How it works
 
+Design decisions, failure cases and scaling are in [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ```
 clients ──HTTP──> API ──┬─> Postgres: orders, offers, riders.load, jobs (one transaction)
                         └─> Redis: rider positions, pub/sub
