@@ -3,6 +3,7 @@
 Backend for food-order dispatch: orders, signed payments, nearest-rider dispatch, live tracking and support answers.
 Node 24 + TypeScript (run directly, no build step), Fastify, Postgres, Redis.
 
+- **Live:** https://tomato-dispatch-3tht.onrender.com (free hosting: the first load can take a minute)
 - **Website:** `/`, for customers, restaurants, riders and ops
 - **API docs:** `/docs` (OpenAPI JSON at `/docs/json`)
 - **Errors:** always `{"error": {"code", "message", "details?", "request_id"}}`
@@ -41,7 +42,49 @@ The simulator double-taps every accept, lets 3% of offers time out, and exits no
 | `TRUST_PROXY_HOPS` | Proxies in front of the app (default 1 in production) |
 | `RATE_LIMITS=false` | Turns rate limiting off |
 
-`src/config.ts` lists the rest, such as the offer time, radius and offline threshold.
+[.env.example](.env.example) has a working set for running against your own Postgres and Redis. `src/config.ts` lists the rest, such as the offer time, radius and offline threshold.
+
+## Test logins
+
+| Where | How to sign in |
+|---|---|
+| Live site, all roles but admin | **Try the demo** on the home page: customer, kitchen and rider, no password |
+| Live API | `POST /api/eval/actors` returns ready-to-use tokens (example under [Using the API](#using-the-api)) |
+| Your own account | **Create account** as a customer, restaurant or rider |
+| Admin, `npm run dev` | `admin@tomato.test` / `admin-dev-only` |
+| Admin, `docker compose` | `admin@tomato.test` / `admin-local-only` |
+
+The live admin password is not published here.
+
+## Feature status
+
+| | Feature | Status |
+|---|---|---|
+| M1 | Auth, roles, validation, one error format | Done |
+| M2 | Order state machine, idempotent creation | Done |
+| M3 | Rider locations, offline after 60 s | Done |
+| M4 | Nearest-rider dispatch, 30 s offers | Done |
+| M5 | Live tracking and ETA | Done. ETA is an estimate from straight-line distance |
+| M6 | Signed payment webhook | Done. Refunds are only marked as pending |
+| M7 | Support answers, delay reasons | Done. The live site answers from rules; the Claude path is tested only against a stand-in model |
+| G1 | Dispatch race tests | Done, run in CI |
+| G2 | Simulator | Done |
+| Bonus | Batching, surge, rate limiting | Done |
+
+Live simulator run on 26 December 2026 (300 orders, 100 riders, 2 minutes, free hosting): 300 assigned, no order with two riders, no rider over capacity. Ready to assigned: median 5.2 s, 95th percentile 35.2 s, including offers ignored on purpose.
+
+## AI usage log
+
+This project was built with Claude Opus 5.6 in Claude Code.
+
+| Part | AI's role |
+|---|---|
+| Backend, database schema, website | Written by Claude from the hackathon brief |
+| Tests and simulator | Written and run by Claude |
+| Docs and deployment files | Written by Claude |
+| GitHub repository, Render deployment, admin settings | Set up by the author, with step-by-step guidance from Claude |
+
+Claude also ran the live simulator test above. In the running app, Claude is optional and used only for support answers.
 
 ## Website
 

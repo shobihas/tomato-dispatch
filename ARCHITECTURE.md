@@ -21,6 +21,46 @@ flowchart LR
 | Postgres | Users, menus, orders, offers, rider load, payment events, job queue | It is the source of truth, so it needs backups |
 | Redis | Rider positions, last-seen times, pub/sub, rate-limit counters | Riders' next pings rebuild positions; no order is lost |
 
+## Data model
+
+```mermaid
+erDiagram
+  users ||--o| restaurants : "is a"
+  users ||--o| riders : "is a"
+  users ||--o{ orders : "places"
+  restaurants ||--o{ menu_items : "sells"
+  restaurants ||--o{ orders : "cooks"
+  riders |o--o{ orders : "carries"
+  orders ||--o{ offers : "is offered as"
+  riders ||--o{ offers : "receives"
+  orders ||--o{ order_events : "logs"
+  orders |o--o{ payment_events : "paid by"
+  riders {
+    int capacity
+    int load "carried orders + pending offers"
+  }
+  orders {
+    text status
+    text payment_status
+    int total_minor "paise"
+    text idempotency_key "unique per customer"
+  }
+  offers {
+    text status "one live offer per order"
+    timestamptz expires_at
+  }
+  payment_events {
+    text id PK "provider's event id"
+  }
+  jobs {
+    text type "dispatch or expire_offer"
+    uuid ref_id "order or offer id"
+    timestamptz run_at
+  }
+```
+
+Money is stored in whole paise to avoid rounding errors. `jobs` has no foreign key because `ref_id` points to an order or an offer. The full schema is in [src/schema.sql](src/schema.sql).
+
 ## Life of an order
 
 ```mermaid
@@ -41,7 +81,7 @@ sequenceDiagram
   Note over W,DB: No answer in 30 s: expiry job frees the slot and dispatches again
 ```
 
-## Key decisions
+## Key decisions and trade-offs
 
 **The queue is a Postgres table.** The job commits with the `READY` status, so an order cannot become ready without being dispatched. Workers claim jobs with `FOR UPDATE SKIP LOCKED`, and a crash rolls the job back into the queue. A separate broker would need an outbox to give the same guarantee. The cost is extra load on Postgres, which is small at 50,000 orders a day (under one a second on average).
 
